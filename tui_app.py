@@ -241,6 +241,7 @@ class ProgressScreen(Screen):
         self.query_one("#progress-numbers", Static).update(
             f"[b]Downloaded:[/b] {stats.downloaded:,}  "
             f"[b]Skipped:[/b] {stats.skipped:,}  "
+            f"[b]Not found:[/b] {stats.not_found:,}  "
             f"[b]Failed:[/b] {stats.failed}\n"
             f"[b]Elapsed:[/b] {format_duration(int(elapsed))}  "
             f"[b]ETA:[/b] {format_duration(int(eta))}  "

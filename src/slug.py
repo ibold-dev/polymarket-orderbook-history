@@ -61,6 +61,20 @@ def generate_slugs(
     return slugs
 
 
+def iterate_slugs(
+    market: str,
+    resolution: str,
+    start_ts: int,
+    end_ts: int,
+):
+    """Generator that yields slugs one at a time without building a full list."""
+    interval = interval_for_resolution(resolution)
+    ts = round_to_interval(start_ts, interval)
+    while ts < end_ts:
+        yield Slug(market=market, resolution=resolution, timestamp=ts)
+        ts += interval
+
+
 def count_slugs(start_ts: int, end_ts: int, resolution: str) -> int:
     interval = interval_for_resolution(resolution)
     start = round_to_interval(start_ts, interval)

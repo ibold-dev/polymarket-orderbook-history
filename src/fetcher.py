@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import io
 import json
 import os
 import time
@@ -19,6 +20,7 @@ class FetchStats:
     def __init__(self):
         self.downloaded = 0
         self.skipped = 0
+        self.not_found = 0
         self.failed = 0
         self.errors: list[str] = []
         self.total = 0
@@ -31,12 +33,13 @@ class FetchStats:
 
     @property
     def completed(self) -> int:
-        return self.downloaded + self.skipped
+        return self.downloaded + self.skipped + self.not_found
 
     def to_dict(self) -> dict:
         return {
             "downloaded": self.downloaded,
             "skipped": self.skipped,
+            "not_found": self.not_found,
             "failed": self.failed,
             "total": self.total,
             "completed": self.completed,
@@ -73,10 +76,13 @@ async def fetch_slug_data(
             try:
                 response = await client.get(url)
                 if response.status_code == 404:
-                    with open(output_path, "w") as f:
-                        json.dump([], f)
-                    stats.downloaded += 1
+                    stats.not_found += 1
                     return True
+
+                if response.status_code == 401 or response.status_code == 403:
+                    stats.failed += 1
+                    stats.errors.append(f"{slug.name}: HTTP {response.status_code} — check your API key")
+                    return False
 
                 if response.status_code == 429:
                     wait = 10 * (2 ** attempt)
@@ -87,13 +93,11 @@ async def fetch_slug_data(
 
                 content = response.content
                 if len(content) == 0:
-                    with open(output_path, "w") as f:
-                        json.dump([], f)
-                    stats.downloaded += 1
+                    stats.not_found += 1
                     return True
 
                 df = pd.read_parquet(
-                    content,
+                    io.BytesIO(content),
                     engine="pyarrow",
                 )
                 df.to_json(output_path, orient="records", indent=2)
@@ -157,6 +161,8 @@ async def fetch_range(
         "User-Agent": "PolymarketOrderbookFetcher/1.0",
     }
 
+    BATCH_SIZE = 50
+
     async with httpx.AsyncClient(
         headers=headers,
         timeout=httpx.Timeout(60.0, connect=30.0),
@@ -170,13 +176,15 @@ async def fetch_range(
             )
             return slug, ok
 
-        pending = [_tracked(slug) for slug in slugs]
-        for coro in asyncio.as_completed(pending):
-            slug_obj, ok = await coro
-            checkpoint.last_completed_ts = slug_obj.timestamp
-            checkpoint.save(data_dir)
-            if on_progress:
-                on_progress(stats)
+        for i in range(0, len(slugs), BATCH_SIZE):
+            batch = slugs[i:i + BATCH_SIZE]
+            pending = [_tracked(slug) for slug in batch]
+            for coro in asyncio.as_completed(pending):
+                slug_obj, ok = await coro
+                checkpoint.last_completed_ts = slug_obj.timestamp
+                checkpoint.save(data_dir)
+                if on_progress:
+                    on_progress(stats)
 
     checkpoint.clear(data_dir)
     return stats

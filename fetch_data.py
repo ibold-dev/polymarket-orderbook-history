@@ -10,7 +10,7 @@ from datetime import datetime, timezone
 from src.config import get_data_dir, get_rate_limit
 from src.fetcher import fetch_range
 from src.slug import SUPPORTED_MARKETS, SUPPORTED_RESOLUTIONS, buffer_for_resolution, count_slugs, interval_for_resolution, safe_cap_end
-from src.time_parser import parse_absolute_range, parse_time_range
+from src.time_parser import parse_absolute_range, parse_time_range, format_market_time
 
 
 def format_duration(seconds: float) -> str:
@@ -40,14 +40,18 @@ def progress_callback(stats):
     bar_width = 40
     filled = int(bar_width * pct / 100)
     bar = "█" * filled + "░" * (bar_width - filled)
+    
+    current_time_str = format_market_time(stats.current_slug) if stats.current_slug else ""
+    time_display = f"  [{current_time_str}]" if current_time_str else ""
 
     sys.stdout.write(
         f"\r  {bar} {pct:5.1f}%  "
         f"{stats.completed:>6,}/{stats.total:<6,}  "
         f"↓{stats.downloaded}  ✓{stats.skipped}  ✗{stats.failed}  "
         f"{format_duration(elapsed)} elapsed  ETA {format_duration(int(eta))}  "
-        f"{rate:.1f}/s  "
+        f"{rate:.1f}/s{time_display}"
     )
+    sys.stdout.write("          ")
     sys.stdout.flush()
 
 
