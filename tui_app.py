@@ -269,12 +269,14 @@ class FetchScreen(Screen):
                     Select(
                         [(m, m) for m in SUPPORTED_MARKETS],
                         prompt="Select market",
+                        value="btc-updown",
                         id="market-select",
                     ),
                     Label("Resolution"),
                     Select(
                         [(f"{r} ({RES_MAP[r]})", r) for r in SUPPORTED_RESOLUTIONS],
                         prompt="Select resolution",
+                        value="5m",
                         id="resolution-select",
                     ),
                     Label("Time Range"),
@@ -309,6 +311,7 @@ class FetchScreen(Screen):
 
     def on_mount(self):
         self.query_one("#custom-range", Vertical).add_class("hidden")
+        self._update_estimate()
 
     @on(Select.Changed, "#preset-select")
     def on_preset_change(self, event: Select.Changed):
@@ -333,7 +336,7 @@ class FetchScreen(Screen):
         preset = self.query_one("#preset-select", Select).value
         result = self.query_one("#estimate-results", Static)
 
-        if not market or not resolution:
+        if not market or not resolution or market is Select.NULL or resolution is Select.NULL:
             result.update("[yellow]Select market and resolution first.[/yellow]")
             return
 
@@ -382,7 +385,7 @@ class FetchScreen(Screen):
         resolution = self.query_one("#resolution-select", Select).value
         preset = self.query_one("#preset-select", Select).value
 
-        if not market or not resolution:
+        if not market or not resolution or market is Select.NULL or resolution is Select.NULL:
             self.notify("Select market and resolution.", severity="error")
             return
 
@@ -617,7 +620,6 @@ Screen {
 .app-title {
     text-style: bold;
     color: $accent;
-    text-size: 24;
     text-align: center;
 }
 
@@ -725,7 +727,6 @@ Screen {
 
 .screen-title {
     text-style: bold;
-    text-size: 16;
     margin-bottom: 1;
 }
 
