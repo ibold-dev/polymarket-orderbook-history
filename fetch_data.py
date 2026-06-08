@@ -4,11 +4,12 @@ from __future__ import annotations
 import argparse
 import asyncio
 import sys
+import time
 from datetime import datetime, timezone
 
 from src.config import get_data_dir, get_rate_limit
 from src.fetcher import fetch_range
-from src.slug import SUPPORTED_MARKETS, SUPPORTED_RESOLUTIONS, count_slugs, interval_for_resolution
+from src.slug import SUPPORTED_MARKETS, SUPPORTED_RESOLUTIONS, buffer_for_resolution, count_slugs, interval_for_resolution, safe_cap_end
 from src.time_parser import parse_absolute_range, parse_time_range
 
 
@@ -51,16 +52,22 @@ def progress_callback(stats):
 
 
 async def run_fetch(args: argparse.Namespace) -> int:
+    rate = args.rate_limit or get_rate_limit()
+
     if args.dry_run:
         total_slugs = 0
         for market in args.market:
             for resolution in args.resolution:
-                n = count_slugs(args.start_ts, args.end_ts, resolution)
+                capped_end = safe_cap_end(args.end_ts, resolution)
+                buf = buffer_for_resolution(resolution)
+                if capped_end <= args.start_ts:
+                    print(f"  {market:15s} {resolution:4s}  {'—':>8s}  (within {format_duration(buf)} buffer)")
+                    continue
+                n = count_slugs(args.start_ts, capped_end, resolution)
                 total_slugs += n
-                interval = interval_for_resolution(resolution)
-                rate = args.rate_limit or get_rate_limit()
                 eta = n / rate if rate > 0 else 0
-                print(f"  {market:15s} {resolution:4s}  {format_count(n):>8s} slugs  ~{format_duration(int(eta))} @{rate:.0f}/s")
+                buf_note = f" (+{format_duration(buf)} buffer tail)" if capped_end < args.end_ts else ""
+                print(f"  {market:15s} {resolution:4s}  {format_count(n):>8s} slugs  ~{format_duration(int(eta))} @{rate:.0f}/s{buf_note}")
         print(f"\n  {'─' * 48}")
         print(f"  {'Total:':>21s}  {format_count(total_slugs):>8s} slugs")
         return 0
@@ -68,7 +75,13 @@ async def run_fetch(args: argparse.Namespace) -> int:
     total_stats = None
     for market in args.market:
         for resolution in args.resolution:
-            print(f"\nFetching {market} · {resolution} · {args.start_label} → {args.end_label}")
+            capped_end = safe_cap_end(args.end_ts, resolution)
+            buf = buffer_for_resolution(resolution)
+            if capped_end <= args.start_ts:
+                print(f"\n{market} · {resolution}: Entire range within {format_duration(buf)} buffer, skipping.")
+                continue
+            note = "" if capped_end >= args.end_ts else f" (capped at {format_duration(buf)} ago)"
+            print(f"\nFetching {market} · {resolution} · {args.start_label} → {args.end_label}{note}")
             stats = await fetch_range(
                 market=market,
                 resolution=resolution,

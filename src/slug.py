@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import math
+import time
 from dataclasses import dataclass
 
 RESOLUTION_SECONDS = {
@@ -65,3 +66,18 @@ def count_slugs(start_ts: int, end_ts: int, resolution: str) -> int:
     start = round_to_interval(start_ts, interval)
     end_rounded = round_to_interval(end_ts, interval)
     return max(0, (end_rounded - start) // interval)
+
+
+def safe_cap_end(end_ts: int, resolution: str) -> int:
+    """Cap end timestamp to avoid requesting live/unsettled markets.
+
+    Buffer = 3x the resolution period (e.g. 5m → 15min, 15m → 45min).
+    """
+    interval = interval_for_resolution(resolution)
+    now = int(time.time())
+    cutoff = now - interval * 3
+    return min(end_ts, cutoff)
+
+
+def buffer_for_resolution(resolution: str) -> int:
+    return interval_for_resolution(resolution) * 3

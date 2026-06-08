@@ -33,7 +33,7 @@ from textual.worker import WorkerState
 
 from src.config import get_api_key, get_data_dir, get_rate_limit
 from src.fetcher import FetchStats, fetch_range
-from src.slug import SUPPORTED_MARKETS, SUPPORTED_RESOLUTIONS, generate_slugs
+from src.slug import SUPPORTED_MARKETS, SUPPORTED_RESOLUTIONS, buffer_for_resolution, generate_slugs, safe_cap_end
 from src.time_parser import parse_absolute_range, parse_time_range
 
 
@@ -356,7 +356,18 @@ class FetchScreen(Screen):
             result.update(f"[red]{e}[/red]")
             return
 
-        slugs = generate_slugs(market, resolution, start_ts, end_ts)
+        capped_end = safe_cap_end(end_ts, resolution)
+        if capped_end <= start_ts:
+            result.update("[yellow]Entire range is within the safety buffer (markets still live). Nothing to fetch.[/yellow]")
+            self.query_one("#start-fetch-btn", Button).disabled = True
+            return
+
+        note = ""
+        buf = buffer_for_resolution(resolution)
+        if capped_end < end_ts:
+            note = f"\n[dim]Note: capping at {format_duration(buf)} ago (3× {resolution})[/dim]"
+
+        slugs = generate_slugs(market, resolution, start_ts, capped_end)
         count = len(slugs)
         rate = get_rate_limit()
         eta = count / rate if rate > 0 else 0
@@ -375,6 +386,8 @@ class FetchScreen(Screen):
             lines.append(f"[dim]First: {fmt_date(first_slug.timestamp)} ({first_slug.name})[/dim]")
         if last_slug:
             lines.append(f"[dim]Last:  {fmt_date(last_slug.timestamp)} ({last_slug.name})[/dim]")
+        if note:
+            lines.append(note)
 
         result.update("\n".join(lines))
         self.query_one("#start-fetch-btn", Button).disabled = False

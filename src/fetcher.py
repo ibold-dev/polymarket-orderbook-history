@@ -12,7 +12,7 @@ import pandas as pd
 from src.checkpoint import Checkpoint
 from src.config import get_api_key, get_api_url, get_data_dir, get_rate_limit
 from src.rate_limiter import TokenBucket
-from src.slug import Slug, generate_slugs
+from src.slug import Slug, generate_slugs, safe_cap_end
 
 
 class FetchStats:
@@ -127,6 +127,13 @@ async def fetch_range(
         rate_limit = get_rate_limit()
 
     api_key = get_api_key()
+
+    end_ts = safe_cap_end(end_ts, resolution)
+    if end_ts <= start_ts:
+        stats = FetchStats()
+        stats.total = 0
+        stats.start_time = time.time()
+        return stats
 
     slugs = generate_slugs(market, resolution, start_ts, end_ts)
     stats = FetchStats()
