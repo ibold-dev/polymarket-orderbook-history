@@ -28,6 +28,8 @@ from textual.widgets import (
     RichLog,
     Select,
     Static,
+    TabbedContent,
+    TabPane,
 )
 from textual.worker import WorkerState
 
@@ -72,7 +74,6 @@ TIME_PRESETS = [
     ("Last 3 months", "last 3 months"),
     ("Last 6 months", "last 6 months"),
     ("Last 1 year", "last 1 year"),
-    ("Custom range", "__custom__"),
 ]
 
 RES_MAP = {
@@ -289,21 +290,35 @@ class FetchScreen(Screen):
                         value="5m",
                         id="resolution-select",
                     ),
-                    Label("Time Range"),
-                    Select(
-                        TIME_PRESETS,
-                        prompt="Select time range",
-                        id="preset-select",
-                        allow_blank=False,
-                    ),
-                    Vertical(
-                        Label("Custom Range"),
-                        Horizontal(
-                            Input(placeholder="From (YYYY-MM-DD)", id="from-input"),
-                            Input(placeholder="To (YYYY-MM-DD)", id="to-input"),
+                    Label("Time Range", classes="section-label"),
+                    TabbedContent(
+                        TabPane("Quick Range", 
+                            Select(
+                                TIME_PRESETS,
+                                prompt="Select time range",
+                                value="last 24 hours",
+                                id="preset-select",
+                                allow_blank=False,
+                            ),
+                            id="tab-quick"
                         ),
-                        id="custom-range",
-                        classes="hidden",
+                        TabPane("Date to Date",
+                            Horizontal(
+                                Vertical(
+                                    Label("Start Date"),
+                                    Input(placeholder="YYYY-MM-DD", id="from-input"),
+                                    classes="date-col"
+                                ),
+                                Vertical(
+                                    Label("End Date (Optional)"),
+                                    Input(placeholder="YYYY-MM-DD", id="to-input"),
+                                    classes="date-col"
+                                ),
+                                id="custom-range",
+                            ),
+                            id="tab-custom"
+                        ),
+                        id="time-tabs"
                     ),
                     Label(""),
                     Horizontal(
@@ -321,16 +336,15 @@ class FetchScreen(Screen):
         yield Footer()
 
     def on_mount(self):
-        self.query_one("#custom-range", Vertical).add_class("hidden")
+        self._update_estimate()
+
+    @on(TabbedContent.TabActivated, "#time-tabs")
+    def on_tab_changed(self):
         self._update_estimate()
 
     @on(Select.Changed, "#preset-select")
-    def on_preset_change(self, event: Select.Changed):
-        if event.value == "__custom__":
-            self.query_one("#custom-range", Vertical).remove_class("hidden")
-        else:
-            self.query_one("#custom-range", Vertical).add_class("hidden")
-            self._update_estimate()
+    def on_preset_change(self):
+        self._update_estimate()
 
     @on(Input.Changed, "#from-input")
     @on(Input.Changed, "#to-input")
@@ -355,15 +369,19 @@ class FetchScreen(Screen):
             result.update("[yellow]Select market and resolution first.[/yellow]")
             return
 
+        active_tab = self.query_one("#time-tabs", TabbedContent).active
         try:
-            if preset and preset != "__custom__":
+            if active_tab == "tab-quick":
+                if preset is Select.NULL or not preset:
+                    result.update("[yellow]Select a time range.[/yellow]")
+                    return
                 start_ts, end_ts = parse_time_range(preset)
                 label = preset
             else:
                 from_val = self.query_one("#from-input", Input).value
                 to_val = self.query_one("#to-input", Input).value
                 if not from_val:
-                    result.update("[yellow]Enter a start date.[/yellow]")
+                    result.update("[yellow]Enter a start date (YYYY-MM-DD).[/yellow]")
                     return
                 start_ts, end_ts = parse_absolute_range(from_val, to_val or None)
                 label = f"{from_val} → {to_val or 'now'}"
@@ -417,8 +435,12 @@ class FetchScreen(Screen):
             self.notify("Select market and resolution.", severity="error")
             return
 
+        active_tab = self.query_one("#time-tabs", TabbedContent).active
         try:
-            if preset and preset != "__custom__":
+            if active_tab == "tab-quick":
+                if preset is Select.NULL or not preset:
+                    self.notify("Select a time range.", severity="error")
+                    return
                 start_ts, end_ts = parse_time_range(preset)
                 start_label = preset
                 end_label = "now"
@@ -765,7 +787,24 @@ Screen {
     display: none;
 }
 
+#time-tabs {
+    margin-top: 1;
+    margin-bottom: 1;
+    height: 12;
+}
+
 #custom-range {
+    align: center middle;
+    height: auto;
+}
+
+.date-col {
+    width: 1fr;
+    margin: 0 1;
+}
+
+.section-label {
+    text-style: bold;
     margin-top: 1;
 }
 """
