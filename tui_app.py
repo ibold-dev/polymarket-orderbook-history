@@ -155,6 +155,10 @@ class SettingsScreen(Screen):
         self.notify("Settings saved!", severity="information")
         self.app.pop_screen()
 
+    @on(Button.Pressed, "#back-btn")
+    def on_back(self):
+        self.app.pop_screen()
+
 
 def _key_exists() -> bool:
     try:
@@ -252,6 +256,14 @@ class ProgressScreen(Screen):
             self.query_one("#progress-errors", Static).update(f"[red]Errors:[/red]\n{errs}")
 
     def action_cancel(self):
+        self.app.pop_screen()
+
+    @on(Button.Pressed, "#cancel-btn")
+    def on_cancel_btn(self):
+        self.action_cancel()
+
+    @on(Button.Pressed, "#back-btn")
+    def on_back_btn(self):
         self.app.pop_screen()
 
 
