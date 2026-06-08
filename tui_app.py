@@ -152,6 +152,9 @@ class SettingsScreen(Screen):
             new_lines.append(f'PMDATA_RATE_LIMIT={rate_limit or "5"}')
 
         env_path.write_text("\n".join(new_lines) + "\n")
+        os.environ["PMDATA_API_KEY"] = api_key
+        os.environ["PMDATA_DIR"] = data_dir
+        os.environ["PMDATA_RATE_LIMIT"] = rate_limit
         self.notify("Settings saved!", severity="information")
         self.app.pop_screen()
 
@@ -272,67 +275,48 @@ class FetchScreen(Screen):
     ]
 
     def compose(self) -> ComposeResult:
-        yield Container(
-            Static("⬇ Fetch New Data", classes="screen-title"),
-            ScrollableContainer(
-                Vertical(
-                    Label("Market"),
-                    Select(
+        with Container(id="fetch-container"):
+            yield Static("⬇ Fetch New Data", classes="screen-title")
+            with ScrollableContainer():
+                with Vertical(id="fetch-form"):
+                    yield Label("Market")
+                    yield Select(
                         [(m, m) for m in SUPPORTED_MARKETS],
                         prompt="Select market",
                         value="btc-updown",
                         id="market-select",
-                    ),
-                    Label("Resolution"),
-                    Select(
+                    )
+                    yield Label("Resolution")
+                    yield Select(
                         [(f"{r} ({RES_MAP[r]})", r) for r in SUPPORTED_RESOLUTIONS],
                         prompt="Select resolution",
                         value="5m",
                         id="resolution-select",
-                    ),
-                    Label("Time Range", classes="section-label"),
-                    TabbedContent(
-                        TabPane("Quick Range", 
-                            Select(
+                    )
+                    yield Label("Time Range", classes="section-label")
+                    with TabbedContent(id="time-tabs"):
+                        with TabPane("Quick Range", id="tab-quick"):
+                            yield Select(
                                 TIME_PRESETS,
                                 prompt="Select time range",
                                 value="last 24 hours",
                                 id="preset-select",
                                 allow_blank=False,
-                            ),
-                            id="tab-quick"
-                        ),
-                        TabPane("Date to Date",
-                            Horizontal(
-                                Vertical(
-                                    Label("Start Date"),
-                                    Input(placeholder="YYYY-MM-DD", id="from-input"),
-                                    classes="date-col"
-                                ),
-                                Vertical(
-                                    Label("End Date (Optional)"),
-                                    Input(placeholder="YYYY-MM-DD", id="to-input"),
-                                    classes="date-col"
-                                ),
-                                id="custom-range",
-                            ),
-                            id="tab-custom"
-                        ),
-                        id="time-tabs"
-                    ),
-                    Label(""),
-                    Horizontal(
-                        Button("Estimate", variant="default", id="estimate-btn"),
-                        Button("Start Fetch", variant="primary", id="start-fetch-btn", disabled=True),
-                        Button("Back to Dashboard", variant="default", id="back-btn"),
-                        id="fetch-buttons",
-                    ),
-                    Static(id="estimate-results"),
-                    id="fetch-form",
-                )
-            ),
-            id="fetch-container",
-        )
+                            )
+                        with TabPane("Date to Date", id="tab-custom"):
+                            with Horizontal(id="custom-range"):
+                                with Vertical(classes="date-col"):
+                                    yield Label("Start Date")
+                                    yield Input(placeholder="YYYY-MM-DD", id="from-input")
+                                with Vertical(classes="date-col"):
+                                    yield Label("End Date (Optional)")
+                                    yield Input(placeholder="YYYY-MM-DD", id="to-input")
+                    yield Label("")
+                    with Horizontal(id="fetch-buttons"):
+                        yield Button("Estimate", variant="default", id="estimate-btn")
+                        yield Button("Start Fetch", variant="primary", id="start-fetch-btn", disabled=True)
+                        yield Button("Back to Dashboard", variant="default", id="back-btn")
+                    yield Static(id="estimate-results")
         yield Footer()
 
     def on_mount(self):
@@ -585,6 +569,8 @@ class DashboardScreen(Screen):
 
     def on_mount(self):
         self._refresh_stats()
+        if not _key_exists():
+            self.notify("⚠️ No PMDATA API Key found. Fetching is disabled until configured in Settings.", severity="error", timeout=10)
 
     def _refresh_stats(self):
         try:
@@ -642,6 +628,9 @@ class DashboardScreen(Screen):
 
     @on(Button.Pressed, "#dash-fetch")
     def action_fetch(self):
+        if not _key_exists():
+            self.notify("Cannot fetch data: PMDATA API Key is missing. Please configure it in Settings.", severity="error")
+            return
         self.app.push_screen(FetchScreen())
 
     @on(Button.Pressed, "#dash-browse")
