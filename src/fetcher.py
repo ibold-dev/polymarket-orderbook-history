@@ -1,14 +1,11 @@
 from __future__ import annotations
 
 import asyncio
-import io
-import json
 import os
 import time
 from pathlib import Path
 
 import httpx
-import pandas as pd
 
 from src.checkpoint import Checkpoint
 from src.config import get_api_key, get_api_url, get_data_dir, get_rate_limit
@@ -96,11 +93,9 @@ async def fetch_slug_data(
                     stats.not_found += 1
                     return True
 
-                df = pd.read_parquet(
-                    io.BytesIO(content),
-                    engine="pyarrow",
-                )
-                df.to_json(output_path, orient="records", indent=2)
+                with open(output_path, "wb") as f:
+                    f.write(content)
+                
                 stats.downloaded += 1
                 return True
 

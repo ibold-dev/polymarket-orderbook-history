@@ -472,7 +472,7 @@ class BrowseScreen(Screen):
             for res_dir in sorted(market.iterdir()):
                 if not res_dir.is_dir():
                     continue
-                files = list(res_dir.glob("*.json"))
+                files = list(res_dir.glob("*.parquet"))
                 size = sum(f.stat().st_size for f in files)
                 count = len(files)
                 total_files += count
@@ -566,7 +566,7 @@ class DashboardScreen(Screen):
                         if not res_dir.is_dir():
                             continue
                         resolutions_found.add(res_dir.name)
-                        for f in res_dir.glob("*.json"):
+                        for f in res_dir.glob("*.parquet"):
                             total_files += 1
                             total_size += f.stat().st_size
                             try:

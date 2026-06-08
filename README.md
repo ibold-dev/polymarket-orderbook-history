@@ -121,18 +121,18 @@ Keyboard shortcuts:
 ```
 data/
   btc-updown/
-    5m/       btc-updown-5m-{timestamp}_poly_l2.json
-    15m/      btc-updown-15m-{timestamp}_poly_l2.json
+    5m/       btc-updown-5m-{timestamp}_poly_l2.parquet
+    15m/      btc-updown-15m-{timestamp}_poly_l2.parquet
     ...
   eth-updown/
-    5m/       eth-updown-5m-{timestamp}_poly_l2.json
-    15m/      eth-updown-15m-{timestamp}_poly_l2.json
+    5m/       eth-updown-5m-{timestamp}_poly_l2.parquet
+    15m/      eth-updown-15m-{timestamp}_poly_l2.parquet
     ...
 ```
 
-### JSON Data Format
+### Parquet Data Format
 
-Each file is an array of orderbook events with three types:
+Each parquet file contains a table of orderbook events with three types:
 
 **`book`** — Full L2 snapshot
 ```json
@@ -204,7 +204,7 @@ User Input (CLI args or TUI form)
   src/config.py        ── .env + settings
         │
         v
-  Output JSON files in data/{market}/{resolution}/
+  Output Parquet files in data/{market}/{resolution}/
 ```
 
 ## Dependencies

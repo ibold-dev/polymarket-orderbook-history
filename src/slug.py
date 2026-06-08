@@ -29,7 +29,7 @@ class Slug:
 
     @property
     def filename(self) -> str:
-        return f"{self.name}_poly_l2.json"
+        return f"{self.name}_poly_l2.parquet"
 
 
 def interval_for_resolution(resolution: str) -> int:
