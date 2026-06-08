@@ -116,6 +116,21 @@ Keyboard shortcuts:
 | `--last "1 year"` | Previous 12 calendar months |
 | `--from 2025-06-01 --to 2026-06-01` | Custom date range |
 
+## Visualization
+
+You can use the included `visualize.py` script to scan your downloaded orderbooks, print missing data reports, and plot a graphical chart of the Bid/Ask spread over time.
+
+```bash
+# IMPORTANT: Ensure requirements are installed using the -r flag!
+pip3 install -r requirements.txt
+
+# For graphical chart generation, install matplotlib
+pip3 install matplotlib
+
+# Run the visualization script
+python3 visualize.py
+```
+
 ## Output Structure
 
 ```
