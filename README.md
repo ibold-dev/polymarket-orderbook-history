@@ -5,10 +5,10 @@ A CLI and TUI tool for fetching, caching, and browsing historical L2 orderbook d
 ## Quick Start
 
 ```bash
-pip install -r requirements.txt
+pip3 install -r requirements.txt
 cp .env.example .env
 # Edit .env with your API key
-python fetch_data.py --market btc-updown --resolution 5m --last "1 month"
+python3 fetch_data.py --market btc-updown --resolution 5m --last "1 month"
 ```
 
 ## Screenshots
@@ -48,10 +48,8 @@ python fetch_data.py --market btc-updown --resolution 5m --last "1 month"
 
 | Resolution | Interval | Slugs per year |
 |---|---|---|
-| `1m` | 60 seconds | 525,600 |
 | `5m` | 5 minutes | 105,120 |
 | `15m` | 15 minutes | 35,040 |
-| `30m` | 30 minutes | 17,520 |
 | `1h` | 1 hour | 8,760 |
 | `4h` | 4 hours | 2,190 |
 | `1d` | 1 day | 365 |
@@ -60,20 +58,20 @@ python fetch_data.py --market btc-updown --resolution 5m --last "1 month"
 
 ```bash
 # Relative time ranges
-python fetch_data.py --market btc-updown --resolution 5m --last "1 year"
-python fetch_data.py --market eth-updown --resolution 15m --last "1 month"
-python fetch_data.py --market btc-updown --resolution 5m --last "7 days"
-python fetch_data.py --market btc-updown --resolution 5m --last "24 hours"
+python3 fetch_data.py --market btc-updown --resolution 5m --last "1 year"
+python3 fetch_data.py --market eth-updown --resolution 15m --last "1 month"
+python3 fetch_data.py --market btc-updown --resolution 5m --last "7 days"
+python3 fetch_data.py --market btc-updown --resolution 5m --last "24 hours"
 
 # Absolute date ranges
-python fetch_data.py --market btc-updown --resolution 5m --from 2025-06-01 --to 2026-06-01
+python3 fetch_data.py --market btc-updown --resolution 5m --from 2025-06-01 --to 2026-06-01
 
 # Multiple markets and resolutions
-python fetch_data.py --all-markets --resolution 5m --last "7 days"
-python fetch_data.py --market btc-updown --resolution 5m --resolution 1h --last "1 month"
+python3 fetch_data.py --all-markets --resolution 5m --last "7 days"
+python3 fetch_data.py --market btc-updown --resolution 5m --resolution 1h --last "1 month"
 
 # Dry run (estimate only, no download)
-python fetch_data.py --market btc-updown --resolution 5m --last "1 year" --dry-run
+python3 fetch_data.py --market btc-updown --resolution 5m --last "1 year" --dry-run
 ```
 
 ### CLI Arguments
@@ -82,7 +80,7 @@ python fetch_data.py --market btc-updown --resolution 5m --last "1 year" --dry-r
 |---|---|
 | `-m, --market` | Market(s): `btc-updown`, `eth-updown` |
 | `--all-markets` | Fetch all supported markets |
-| `-r, --resolution` | Resolution(s): `1m`, `5m`, `15m`, `30m`, `1h`, `4h`, `1d` |
+| `-r, --resolution` | Resolution(s): `5m`, `15m`, `1h`, `4h`, `1d` |
 | `-l, --last` | Relative range: `"1 year"`, `"1 month"`, `"7 days"`, etc. |
 | `--from` / `--to` | Absolute range in `YYYY-MM-DD` format |
 | `--rate-limit` | Requests/sec (default: 5) |
@@ -92,7 +90,7 @@ python fetch_data.py --market btc-updown --resolution 5m --last "1 year" --dry-r
 ## TUI Usage
 
 ```bash
-python tui_app.py
+python3 tui_app.py
 ```
 
 Keyboard shortcuts:
