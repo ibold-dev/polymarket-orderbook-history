@@ -90,7 +90,6 @@ class SettingsScreen(Screen):
     ]
 
     def compose(self) -> ComposeResult:
-        yield Header(show_clock=True)
         yield Container(
             Static("⚙ Settings", classes="screen-title"),
             Vertical(
@@ -186,7 +185,6 @@ class ProgressScreen(Screen):
         self._task = None
 
     def compose(self) -> ComposeResult:
-        yield Header(show_clock=True)
         yield Container(
             Static("⬇ Fetch in Progress", classes="screen-title"),
             Static(id="progress-header"),
@@ -273,7 +271,6 @@ class FetchScreen(Screen):
     ]
 
     def compose(self) -> ComposeResult:
-        yield Header(show_clock=True)
         yield Container(
             Static("⬇ Fetch New Data", classes="screen-title"),
             ScrollableContainer(
@@ -312,6 +309,7 @@ class FetchScreen(Screen):
                     Horizontal(
                         Button("Estimate", variant="default", id="estimate-btn"),
                         Button("Start Fetch", variant="primary", id="start-fetch-btn", disabled=True),
+                        Button("Back to Dashboard", variant="default", id="back-btn"),
                         id="fetch-buttons",
                     ),
                     Static(id="estimate-results"),
@@ -342,6 +340,10 @@ class FetchScreen(Screen):
     @on(Button.Pressed, "#estimate-btn")
     def estimate(self):
         self._update_estimate()
+
+    @on(Button.Pressed, "#back-btn")
+    def on_back_btn(self):
+        self.app.pop_screen()
 
     def _update_estimate(self):
         market = self.query_one("#market-select", Select).value
@@ -445,11 +447,11 @@ class BrowseScreen(Screen):
     ]
 
     def compose(self) -> ComposeResult:
-        yield Header(show_clock=True)
         yield Container(
             Static("📂 Browse Data", classes="screen-title"),
             Horizontal(
                 Button("Refresh", variant="default", id="refresh-btn"),
+                Button("Back to Dashboard", variant="default", id="back-btn"),
                 id="browse-toolbar",
             ),
             ScrollableContainer(id="browse-tree"),
@@ -463,6 +465,10 @@ class BrowseScreen(Screen):
     @on(Button.Pressed, "#refresh-btn")
     def action_refresh(self):
         self._render_tree()
+
+    @on(Button.Pressed, "#back-btn")
+    def on_back_btn(self):
+        self.app.pop_screen()
 
     def _render_tree(self):
         container = self.query_one("#browse-tree", ScrollableContainer)
@@ -529,7 +535,6 @@ class DashboardScreen(Screen):
     ]
 
     def compose(self) -> ComposeResult:
-        yield Header(show_clock=True)
         yield Container(
             Container(
                 Static("Polymarket Orderbook Manager", classes="app-title"),
